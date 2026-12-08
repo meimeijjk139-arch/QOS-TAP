@@ -22,8 +22,6 @@ if (!HAS_KEY) {
 }
 
 // ---- index.html-ді кілтсіз жұмыс істейтіндей етіп түзету ----
-// Сайт Google-ға тікелей емес, /api/gemini/ арқылы (біздің сервер) сұрайды,
-// ал «кілт бар ма?» тексерулері әрқашан «иә» болады.
 const PATCHES = [
   ["https://generativelanguage.googleapis.com/v1beta/models/", "/api/gemini/"],
   ["if(D.settings.key){try{", "if(true){try{"],
@@ -31,7 +29,13 @@ const PATCHES = [
   ["if(!D.settings.key)throw 0;", "if(0)throw 0;"],
 ];
 function loadPage() {
-  let html = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
+  const candidates = [
+    path.join(__dirname, "public", "index.html"),
+    path.join(__dirname, "index.html"),
+  ];
+  let file = candidates.find(f => fs.existsSync(f));
+  if (!file) throw new Error("index.html табылмады (public/ немесе түбірде)");
+  let html = fs.readFileSync(file, "utf8");
   for (const [from, to] of PATCHES) {
     if (html.includes(from)) html = html.split(from).join(to);
     else console.warn("⚠️  index.html ішінен табылмады:", from);
@@ -75,7 +79,7 @@ http.createServer((req, res) => {
       console.error(e);
       if (res.headersSent) return res.end();
       res.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-      return res.end("public/index.html табылмады. Сайттың HTML кодын public/index.html файлына салыңыз.");
+      return res.end("index.html табылмады. Файлды public/index.html немесе түбірге салыңыз.");
     }
   }
   res.writeHead(404); res.end("Not found");
